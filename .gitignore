@@ -1,0 +1,39 @@
+# Environment files
+.env
+.env.*
+!.env.example
+
+# Local notes / helper commands
+commands.txt
+
+# Go build artifacts
+/bin/
+/out/
+/tmp/
+*.exe
+*.dll
+*.so
+*.dylib
+
+# Test and coverage outputs
+coverage.out
+*.test
+
+# Air live-reload
+.air/
+.air.toml
+
+# IDE/editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Local runtime artifacts
+/tmp/
+*.log
