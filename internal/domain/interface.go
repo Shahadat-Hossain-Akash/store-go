@@ -20,8 +20,7 @@ type UserRepository interface {
 type RoleRepository interface {
 	List(ctx context.Context) ([]Role, error)
 	GetByID(ctx context.Context, id string) (*Role, error)
-	GetByName(ctx context.Context, name string) (*Role, error)
-	Create(ctx context.Context, role *Role) (*Role, error)
-	Update(ctx context.Context, role *Role) (*Role, error)
+	Create(ctx context.Context, role *Role) ( error)
+	Update(ctx context.Context, role *Role) (error)
 	Delete(ctx context.Context, id string) error
 }

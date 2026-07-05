@@ -29,7 +29,7 @@ func New(cfg config.Config) (*Store, error) {
 		return nil, err
 	}
 
-	return &Store{db: db, user: &UserStore{db: db}, role: &RoleStore{db: db}}, nil
+	return &Store{db: db, user: NewUserStore(db), role: NewRoleStore(db)}, nil
 
 }
 

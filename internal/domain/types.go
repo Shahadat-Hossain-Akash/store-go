@@ -11,7 +11,7 @@ type User struct {
 	Password  string    `db:"password"`
 	CreatedAt time.Time `db:"created_at"`
 	UpdatedAt time.Time `db:"updated_at"`
-	Roles     []Role    `db:"roles"`
+	Roles     []Role    `db:"-"`
 }
 
 type Role struct {

@@ -14,18 +14,10 @@ type Store interface {
 	Close() error
 }
 
-type mysqlStore struct {
-	*mysql.Store
-}
-
 func New(cfg config.Config) (Store, error) {
 	switch cfg.DBDriver {
 	case "mysql":
-		store, err := mysql.New(cfg)
-		if err != nil {
-			return nil, err
-		}
-		return &mysqlStore{Store: store}, nil
+		return mysql.New(cfg)
 	default:
 		return nil, fmt.Errorf("unsupported driver: %s", cfg.DBDriver)
 	}
