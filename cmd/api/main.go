@@ -1,35 +1,59 @@
 package main
 
 import (
-	"fmt"
 	"log"
+	"net/http"
 
 	"store-go/internal/adapter"
 	"store-go/internal/config"
+	"store-go/internal/handler"
+	"store-go/internal/service"
+
+	"github.com/go-chi/chi/v5"
+	"github.com/go-chi/chi/v5/middleware"
 )
 
 func main() {
-	if err := run(); err != nil {
-		log.Fatal(err)
-	}
-}
-
-func run() error {
-	cfg, err := config.Load()
+	conf, err := config.Load()
 	if err != nil {
-		return fmt.Errorf("failed to load config: %w", err)
+		log.Fatalf("failed to load config: %v", err)
 	}
 
-	store, err := buildStore(cfg)
+	store, err := adapter.New(conf)
 	if err != nil {
-		return err
+		log.Fatalf("failed to create store: %v", err)
 	}
 	defer store.Close()
 
-	// use store here
-	return nil
-}
+	svc := service.NewService(store)
 
-func buildStore(cfg config.Config) (adapter.Store, error) {
-	return adapter.New(cfg)
+	userHandler := handler.NewUserHandler(svc.User)
+	roleHandler := handler.NewRoleHandler(svc.Role)
+
+	r := chi.NewRouter()
+
+	r.Use(middleware.RequestID)
+	r.Use(middleware.ClientIPFromRemoteAddr)
+	r.Use(middleware.Logger)
+	r.Use(middleware.Recoverer)
+
+	r.Route("/api/v1/user", func(r chi.Router) {
+		r.Get("/", userHandler.ListUsers)
+		r.Get("/", userHandler.GetUserByID)
+		r.Post("/", userHandler.CreateUser)
+		r.Put("/{id}", userHandler.UpdateUser)
+		r.Delete("/{id}", userHandler.DeleteUser)
+	})
+
+	r.Route("/api/v1/role", func(r chi.Router) {
+		r.Get("/", roleHandler.ListRoles)
+		r.Get("/{id}", roleHandler.GetRoleByID)
+		r.Post("/", roleHandler.CreateRole)
+		r.Put("/{id}", roleHandler.UpdateRole)
+		r.Delete("/{id}", roleHandler.DeleteRole)
+	})
+
+	log.Println("listening on :8080")
+	log.Fatal(http.ListenAndServe(":8080", r))
+
 }
