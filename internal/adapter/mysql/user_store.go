@@ -39,18 +39,18 @@ func (u *UserStore) GetByEmail(ctx context.Context, email string) (*domain.User,
 	return &user, nil
 }
 func (u *UserStore) Create(ctx context.Context, user *domain.User) error {
-	_, err := u.db.ExecContext(ctx,
-		`INSERT INTO users (id, name, email, password) VALUES (?, ?, ?, ?)`,
-		user.ID, user.Name, user.Email, user.Password)
+	_, err := u.db.NamedExecContext(ctx,
+		`INSERT INTO users (id, name, email, password) VALUES (:id, :name, :email, :password)`,
+		user)
 	if err != nil {
 		return fmt.Errorf("create user: %w", err)
 	}
 	return nil
 }
 func (u *UserStore) Update(ctx context.Context, user *domain.User) error {
-	_, err := u.db.ExecContext(ctx,
-		`UPDATE users SET name = ?, email = ?, password = ? WHERE id = ?`,
-		user.Name, user.Email, user.Password, user.ID)
+	_, err := u.db.NamedExecContext(ctx,
+		`UPDATE users SET name = :name, email = :email, password = :password WHERE id = :id`,
+		user)
 	if err != nil {
 		return fmt.Errorf("update user %s: %w", user.ID, err)
 	}
@@ -78,8 +78,12 @@ func (u *UserStore) GetRoles(ctx context.Context, userID string) ([]domain.Role,
 	return roles, nil
 }
 func (u *UserStore) AssignRole(ctx context.Context, userID string, roleID string) error {
-	_, err := u.db.ExecContext(ctx,
-		`INSERT INTO user_roles (user_id, role_id) VALUES (?, ?)`, userID, roleID)
+	_, err := u.db.NamedExecContext(ctx,
+		`INSERT INTO user_roles (user_id, role_id) VALUES (:user_id, :role_id)`,
+		map[string]interface{}{
+			"user_id": userID,
+			"role_id": roleID,
+		})
 	if err != nil {
 		return fmt.Errorf("assign role %s to user %s: %w", roleID, userID, err)
 	}

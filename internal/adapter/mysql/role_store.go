@@ -36,7 +36,7 @@ func (r *RoleStore) GetByID(ctx context.Context, id string) (*domain.Role, error
 }
 
 func (r *RoleStore) Create(ctx context.Context, role *domain.Role) error {
-	_, err := r.db.ExecContext(ctx, "INSERT INTO roles (id,name) VALUES (?, ?)", role.ID, role.Name)
+	_, err := r.db.NamedExecContext(ctx, "INSERT INTO roles (id,name) VALUES (:id, :name)", role)
 
 	var mySQLErr *mysql.MySQLError
 	if err != nil {
@@ -49,7 +49,7 @@ func (r *RoleStore) Create(ctx context.Context, role *domain.Role) error {
 }
 
 func (r *RoleStore) Update(ctx context.Context, role *domain.Role) error {
-	res, err := r.db.ExecContext(ctx, "UPDATE roles SET name=? WHERE id=?", role.Name, role.ID)
+	res, err := r.db.NamedExecContext(ctx, "UPDATE roles SET name=:name WHERE id=:id", role)
 	if err != nil {
 		return fmt.Errorf("update role %s: %w", role.ID, err)
 	}
