@@ -8,12 +8,14 @@ import (
 	"store-go/internal/config"
 	"store-go/internal/handler"
 	"store-go/internal/service"
+	"store-go/util"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 )
 
 func main() {
+	secretKey := util.GetEnv("SECRET_KEY", "secret")
 	conf, err := config.Load()
 	if err != nil {
 		log.Fatalf("failed to load config: %v", err)
@@ -27,7 +29,7 @@ func main() {
 
 	svc := service.NewService(store)
 
-	userHandler := handler.NewUserHandler(svc.User)
+	userHandler := handler.NewUserHandler(svc.User, secretKey)
 	roleHandler := handler.NewRoleHandler(svc.Role)
 
 	r := chi.NewRouter()
@@ -37,20 +39,34 @@ func main() {
 	r.Use(middleware.Logger)
 	r.Use(middleware.Recoverer)
 
-	r.Route("/api/v1/user", func(r chi.Router) {
-		r.Get("/", userHandler.ListUsers)
-		r.Get("/", userHandler.GetUserByID)
-		r.Post("/", userHandler.CreateUser)
-		r.Put("/{id}", userHandler.UpdateUser)
-		r.Delete("/{id}", userHandler.DeleteUser)
-	})
+	r.Route("/api/v1", func(r chi.Router) {
 
-	r.Route("/api/v1/role", func(r chi.Router) {
-		r.Get("/", roleHandler.ListRoles)
-		r.Get("/{id}", roleHandler.GetRoleByID)
-		r.Post("/", roleHandler.CreateRole)
-		r.Put("/{id}", roleHandler.UpdateRole)
-		r.Delete("/{id}", roleHandler.DeleteRole)
+		r.Route("/user", func(r chi.Router) {
+			r.Get("/", userHandler.ListUsers)
+			r.Get("/{id}", userHandler.GetUserByID)
+			r.Post("/", userHandler.CreateUser)
+			r.Put("/{id}", userHandler.UpdateUser)
+			r.Delete("/{id}", userHandler.DeleteUser)
+		})
+
+		r.Route("/auth", func(r chi.Router) {
+			r.Post("/login", userHandler.LoginUser)
+			r.Post("/logout", userHandler.LogoutUser)
+		})
+
+		r.Route("/token", func(r chi.Router) {
+			r.Post("/renew", userHandler.RenewSession)
+			r.Post("/remove", userHandler.RevokeSession)
+		})
+
+		r.Route("/role", func(r chi.Router) {
+			r.Get("/", roleHandler.ListRoles)
+			r.Get("/{id}", roleHandler.GetRoleByID)
+			r.Post("/", roleHandler.CreateRole)
+			r.Put("/{id}", roleHandler.UpdateRole)
+			r.Delete("/{id}", roleHandler.DeleteRole)
+		})
+
 	})
 
 	log.Println("listening on :8080")

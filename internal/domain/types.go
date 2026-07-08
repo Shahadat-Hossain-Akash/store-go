@@ -14,6 +14,14 @@ type User struct {
 	Roles     []Role    `db:"-"`
 }
 
+type Session struct {
+	ID           string    `db:"id"`
+	Email        string    `db:"email"`
+	IsRevoked    bool      `db:"is_revoked"`
+	RefreshToken string    `db:"refresh_token"`
+	ExpiresAt    time.Time `db:"expires_at"`
+}
+
 type Role struct {
 	ID   string `db:"id"`
 	Name string `db:"name"`
