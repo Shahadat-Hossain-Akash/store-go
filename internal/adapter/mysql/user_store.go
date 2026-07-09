@@ -103,16 +103,29 @@ func (u *UserStore) AssignRole(ctx context.Context, userID string, roleID string
 			"role_id": roleID,
 		})
 	if err != nil {
+		var mySQLErr *mysql.MySQLError
+		if errors.As(err, &mySQLErr) && mySQLErr.Number == 1062 {
+			return domain.ErrAlreadyExists
+		}
 		return fmt.Errorf("assign role %s to user %s: %w", roleID, userID, err)
 	}
 	return nil
 }
 
 func (u *UserStore) RemoveRole(ctx context.Context, userID string, roleID string) error {
-	_, err := u.db.ExecContext(ctx,
+	res, err := u.db.ExecContext(ctx,
 		`DELETE FROM user_roles WHERE user_id = ? AND role_id = ?`, userID, roleID)
 	if err != nil {
 		return fmt.Errorf("remove role %s from user %s: %w", roleID, userID, err)
+	}
+
+	rows, err := res.RowsAffected()
+	if err != nil {
+		return fmt.Errorf("error delete user %s role %s: %w", userID, roleID, err)
+	}
+
+	if rows == 0 {
+		return domain.ErrNotFound
 	}
 	return nil
 }

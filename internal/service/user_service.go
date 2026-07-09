@@ -67,6 +67,18 @@ func (s *UserService) DeleteUser(ctx context.Context, id string) error {
 	return s.userRepo.Delete(ctx, id)
 }
 
+func (s *UserService) GetUserRole(ctx context.Context, userID string) ([]domain.Role, error) {
+	return s.userRepo.GetRoles(ctx, userID)
+}
+
+func (s *UserService) AssignUserRole(ctx context.Context, userID string, roleID string) error {
+	return s.userRepo.AssignRole(ctx, userID, roleID)
+}
+
+func (s *UserService) RemoveUserRole(ctx context.Context, userID string, roleID string) error {
+	return s.userRepo.RemoveRole(ctx, userID, roleID)
+}
+
 func (s *UserService) CreateSession(ctx context.Context, session *domain.Session) (*domain.Session, error) {
 	return s.userRepo.CreateSession(ctx, session)
 }

@@ -1,6 +1,8 @@
 package handler
 
-import "time"
+import (
+	"time"
+)
 
 type createUserRequest struct {
 	Name     string `json:"name"`
@@ -12,6 +14,17 @@ type updateUserRequest struct {
 	Name     string `json:"name"`
 	Email    string `json:"email"`
 	Password string `json:"password"`
+}
+
+type userRoleReq struct {
+	UserID string `json:"user_id"`
+}
+
+type userRoleRes struct {
+	ID    string         `json:"id"`
+	Name  string         `json:"name"`
+	Email string         `json:"email"`
+	Roles []RoleResponse `json:"roles"`
 }
 
 type userRes struct {

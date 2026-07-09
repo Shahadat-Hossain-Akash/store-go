@@ -65,13 +65,10 @@ func (h *RoleHandler) CreateRole(w http.ResponseWriter, r *http.Request) {
 		switch {
 		case errors.Is(err, domain.ErrInvalidInput):
 			ErrorResponse(w, http.StatusBadRequest, "invalid role data")
-
 		case errors.Is(err, domain.ErrAlreadyExists):
 			ErrorResponse(w, http.StatusConflict, "role already exists")
-
 		default:
 			ErrorResponse(w, http.StatusInternalServerError, "failed to create role")
-
 		}
 		return
 	}

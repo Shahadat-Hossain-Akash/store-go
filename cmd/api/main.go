@@ -29,7 +29,7 @@ func main() {
 
 	svc := service.NewService(store)
 
-	userHandler := handler.NewUserHandler(svc.User, secretKey)
+	userHandler := handler.NewUserHandler(svc.User, svc.Role, secretKey)
 	roleHandler := handler.NewRoleHandler(svc.Role)
 
 	r := chi.NewRouter()
@@ -45,6 +45,9 @@ func main() {
 			r.Get("/", userHandler.ListUsers)
 			r.Get("/{id}", userHandler.GetUserByID)
 			r.Post("/", userHandler.CreateUser)
+			r.Get("/{id}/role", userHandler.GetUserRoles)
+			r.Post("/{id}/role/{roleID}", userHandler.AssignUserRole)
+			r.Delete("/{id}/role/{roleID}", userHandler.RemoveUserRole)
 			r.Put("/{id}", userHandler.UpdateUser)
 			r.Delete("/{id}", userHandler.DeleteUser)
 		})

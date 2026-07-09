@@ -2,9 +2,14 @@ package util
 
 import (
 	"os"
+	"strings"
 
 	"golang.org/x/crypto/bcrypt"
 )
+
+func IsEmptyString(s string) bool {
+	return strings.TrimSpace(s) == ""
+}
 
 func HashPassword(password string) (string, error) {
 	bytes, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
