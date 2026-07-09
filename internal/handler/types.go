@@ -54,6 +54,10 @@ type renewTokenReq struct {
 	RefreshToken string `json:"refresh_token"`
 }
 
+type refreshToken struct {
+	RefreshToken string `json:"refresh_token"`
+}
+
 type renewTokenRes struct {
 	SessionID    string    `json:"session_id"`
 	AccessToken  string    `json:"access_token"`

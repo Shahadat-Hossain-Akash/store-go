@@ -3,7 +3,6 @@ package handler
 import (
 	"encoding/json"
 	"errors"
-	"fmt"
 	"net/http"
 	"time"
 
@@ -50,9 +49,13 @@ func (h *UserHandler) GetUserByID(w http.ResponseWriter, r *http.Request) {
 	WriteJSON(w, http.StatusOK, ToUserResponse(*user))
 }
 func (h *UserHandler) GetUserByEmail(w http.ResponseWriter, r *http.Request) {
-	id := chi.URLParam(r, "id")
+	claims, ok := ClaimsFromContext(r.Context())
+	if !ok {
+		ErrorResponse(w, http.StatusUnauthorized, "unauthorized user email")
+		return
+	}
 
-	user, err := h.svc.GetUserByID(r.Context(), id)
+	user, err := h.svc.GetUserByEmail(r.Context(), claims.Email)
 	if err != nil {
 		if errors.Is(err, domain.ErrNotFound) {
 			ErrorResponse(w, http.StatusNotFound, "user not found")
@@ -117,7 +120,7 @@ func (h *UserHandler) UpdateUser(w http.ResponseWriter, r *http.Request) {
 	isPayloadEmpty := util.IsEmptyString(req.Email) && util.IsEmptyString(req.Name) && util.IsEmptyString(req.Password)
 
 	if isPayloadEmpty {
-		WriteJSON(w, http.StatusOK, "")
+		ErrorResponse(w, http.StatusBadRequest, "at least one field must be provided")
 		return
 	}
 
@@ -308,14 +311,14 @@ func (h *UserHandler) LoginUser(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	accessToken, accessClaims, err := h.TokenMaker.CreateToken(user.ID, user.Email, 24*time.Hour)
+	accessToken, accessClaims, err := h.TokenMaker.CreateToken(user.ID, user.Name, user.Email, 24*time.Hour)
 
 	if err != nil {
 		ErrorResponse(w, http.StatusInternalServerError, "failed to create token")
 		return
 	}
 
-	refreshToken, refreshClaims, err := h.TokenMaker.CreateToken(user.ID, user.Email, 30*24*time.Hour)
+	refreshToken, refreshClaims, err := h.TokenMaker.CreateToken(user.ID, user.Name, user.Email, 30*24*time.Hour)
 
 	if err != nil {
 		ErrorResponse(w, http.StatusInternalServerError, "failed to create refresh token")
@@ -351,17 +354,30 @@ func (h *UserHandler) LoginUser(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *UserHandler) LogoutUser(w http.ResponseWriter, r *http.Request) {
-	var req SessionID
+	claims, ok := ClaimsFromContext(r.Context())
+	if !ok {
+		ErrorResponse(w, http.StatusUnauthorized, "unauthorized")
+		return
+	}
+
+	var req refreshToken
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		ErrorResponse(w, http.StatusBadRequest, "invalid request body")
 		return
 	}
-	if util.IsEmptyString(req.SessionID) {
-		ErrorResponse(w, http.StatusBadRequest, "session_id is required")
+
+	refreshClaims, err := h.TokenMaker.VerifyToken(req.RefreshToken)
+	if err != nil {
+		ErrorResponse(w, http.StatusBadRequest, "invalid refresh token")
 		return
 	}
 
-	if err := h.svc.RevokeSession(r.Context(), req.SessionID); err != nil {
+	if refreshClaims.UserID != claims.UserID {
+		ErrorResponse(w, http.StatusForbidden, "forbidden")
+		return
+	}
+
+	if err := h.svc.RevokeSession(r.Context(), refreshClaims.RegisteredClaims.ID); err != nil {
 		if errors.Is(err, domain.ErrNotFound) {
 			ErrorResponse(w, http.StatusNotFound, "session not found")
 			return
@@ -392,7 +408,7 @@ func (h *UserHandler) RenewSession(w http.ResponseWriter, r *http.Request) {
 	session, err := h.svc.GetSession(r.Context(), claims.RegisteredClaims.ID)
 
 	if err != nil {
-		ErrorResponse(w, http.StatusUnauthorized, fmt.Sprintf("invalid session err : %v", err))
+		ErrorResponse(w, http.StatusUnauthorized, "invalid session")
 		return
 	}
 
@@ -409,9 +425,10 @@ func (h *UserHandler) RenewSession(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	accessToken, accessClaims, err := h.TokenMaker.CreateToken(claims.UserID, claims.Email, 24*time.Hour)
+	accessToken, accessClaims, err := h.TokenMaker.CreateToken(claims.UserID, claims.Name, claims.Email, 24*time.Hour)
+
 	if err != nil {
-		ErrorResponse(w, http.StatusInternalServerError, fmt.Sprintf("error renewing access token: %v", err))
+		ErrorResponse(w, http.StatusInternalServerError, "error renewing access token")
 		return
 	}
 
@@ -425,17 +442,13 @@ func (h *UserHandler) RenewSession(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *UserHandler) RevokeSession(w http.ResponseWriter, r *http.Request) {
-	var req SessionID
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		ErrorResponse(w, http.StatusBadRequest, "invalid request body")
-		return
-	}
-	if util.IsEmptyString(req.SessionID) {
-		ErrorResponse(w, http.StatusBadRequest, "session_id is required")
+	claims, ok := ClaimsFromContext(r.Context())
+	if !ok {
+		ErrorResponse(w, http.StatusUnauthorized, "unauthorized user revoke")
 		return
 	}
 
-	if err := h.svc.RevokeSession(r.Context(), req.SessionID); err != nil {
+	if err := h.svc.RevokeSession(r.Context(), claims.RegisteredClaims.ID); err != nil {
 		if errors.Is(err, domain.ErrNotFound) {
 			ErrorResponse(w, http.StatusNotFound, "session not found")
 			return

@@ -59,7 +59,12 @@ func (r *RoleStore) Update(ctx context.Context, role *domain.Role) error {
 		return fmt.Errorf("update role %s: %w", role.ID, err)
 	}
 	if rows == 0 {
-		return domain.ErrNotFound
+		if _, err := r.GetByID(ctx, role.ID); err != nil {
+			if errors.Is(err, sql.ErrNoRows) {
+				return domain.ErrNotFound
+			}
+			return fmt.Errorf("update role %s: %w", role.ID, err)
+		}
 	}
 
 	return nil

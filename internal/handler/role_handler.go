@@ -50,16 +50,13 @@ func (h *RoleHandler) GetRoleByID(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *RoleHandler) CreateRole(w http.ResponseWriter, r *http.Request) {
-	var role domain.Role
-	if err := json.NewDecoder(r.Body).Decode(&role); err != nil {
+	var req roleRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		ErrorResponse(w, http.StatusBadRequest, "invalid request body")
 		return
 	}
 
-	role = domain.Role{
-		ID:   role.ID,
-		Name: role.Name,
-	}
+	role := domain.Role{ID: req.ID, Name: req.Name}
 
 	if err := h.svc.CreateRole(r.Context(), &role); err != nil {
 		switch {

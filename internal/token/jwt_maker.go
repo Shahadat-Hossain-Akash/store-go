@@ -15,8 +15,8 @@ func NewJWTMaker(secretKey string) *JWTMaker {
 	return &JWTMaker{secretKey: secretKey}
 }
 
-func (m *JWTMaker) CreateToken(id string, email string, duration time.Duration) (string, *UserClaims, error) {
-	claims, err := NewUserClaims(id, email, duration)
+func (m *JWTMaker) CreateToken(id string, name string, email string, duration time.Duration) (string, *UserClaims, error) {
+	claims, err := NewUserClaims(id, name, email, duration)
 	if err != nil {
 		return "", nil, fmt.Errorf("error creating claims: %w", err)
 	}
